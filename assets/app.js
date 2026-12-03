@@ -43,6 +43,7 @@ const TPS = (() => {
       ["matchup", "Matchup", `${root}/firstbasket/matchup.html`],
       ["players", "Players", `${root}/firstbasket/players.html`],
       ["teams", "Teams", `${root}/firstbasket/teams.html`],
+      ["rosters", "Rosters", `${root}/firstbasket/rosters.html`],
       ["jumpball", "Jump balls", `${root}/firstbasket/jumpball.html`],
       ["value", "Value", `${root}/firstbasket/value.html`],
       ["threes", "Threes", `${root}/firstbasket/threes.html`],

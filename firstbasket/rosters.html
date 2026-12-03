@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Team Rosters: First Baskets by Player | The Plus Side</title>
+<meta name="description" content="Pick any NBA team and see every player with how many first baskets they have this season.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Plus Side">
+<meta property="og:title" content="First Baskets by Player, Every NBA Team">
+<meta property="og:description" content="Choose a team and see each player's first baskets this season (free throws count).">
+<meta property="og:image" content="https://sethb2002.github.io/theplusside/firstbasket/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main class="wrap">
+  <section class="section-head">
+    <div>
+      <div class="eyebrow">Rosters</div>
+      <h1>First baskets by player</h1>
+      <p class="lede">Pick a team to see every player and how many first baskets he has this season. Free throws count, like FanDuel.</p>
+    </div>
+    <div class="controls"><label for="team">Team</label><select id="team"></select></div>
+  </section>
+  <section class="tiles" id="tiles"></section>
+  <section class="card section">
+    <h2 id="title">Players</h2>
+    <p class="note">Bench = first baskets scored in games he didn't start. Rate = first baskets per start. Grey rows have left the team.</p>
+    <div class="scroll tall"><table class="data" id="t"></table></div>
+  </section>
+</main>
+<script src="../assets/app.js" data-page="rosters" data-root=".."></script>
+<script>
+(async () => {
+  const { el, pct, int, load } = TPS;
+  TPS.header();
+  const [rf, stats] = await Promise.all([load("roster_fb"), load("stats")]);
+  const names = stats.team_names || {};
+  const sel = document.getElementById("team");
+  const teams = Object.keys(rf.teams).sort((a, b) => (names[a] || a).localeCompare(names[b] || b));
+  sel.replaceChildren(...teams.map((t) => new Option(names[t] || t, t)));
+  const want = new URLSearchParams(location.search).get("team");
+  if (want && rf.teams[want.toUpperCase()]) sel.value = want.toUpperCase();
+  const sort = { k: "fb", dir: -1 };
+  const draw = () => {
+    const t = sel.value, d = rf.teams[t];
+    history.replaceState(null, "", `?team=${t}`);
+    const tile = (label, value, sub) => el("div", { class: "card tile" }, el("div", { class: "label", text: label }), el("div", { class: "big", text: value }), sub ? el("div", { class: "sub", text: sub }) : null);
+    const leader = d.players[0];
+    document.getElementById("tiles").replaceChildren(
+      tile("Games", int(d.games)),
+      tile("Scored first", `${d.firsts}`, d.games ? pct(d.firsts / d.games) + " of games" : ""),
+      tile("Leader", leader && leader.fb ? leader.name : "–", leader && leader.fb ? `${leader.fb} first baskets` : ""),
+    );
+    document.getElementById("title").textContent = `${names[t] || t}, ${rf.season}`;
+    const dim = (td, r) => { if (!r.now) td.style.opacity = "0.5"; };
+    TPS.table(document.getElementById("t"), d.players, [
+      { k: "name", label: "Player", left: true, text: true, render: (r) => TPS.playerLink(r.id, r.name), style: dim },
+      { k: "pos", label: "Pos", text: true, render: (r) => r.pos || "–", style: dim },
+      { k: "fb", label: "First baskets", render: (r) => el("strong", { text: String(r.fb) }), style: dim },
+      { k: "starts", label: "Starts", render: (r) => int(r.starts), style: dim },
+      { k: "fb_rate", label: "Rate", render: (r) => r.fb_rate == null ? "–" : pct(r.fb_rate), style: dim },
+      { k: "fb_bench", label: "Bench", render: (r) => r.fb_bench ? String(r.fb_bench) : "–", style: dim },
+      { k: "last_fb", label: "Last one", text: true, render: (r) => r.last_fb ? TPS.dateLabel(r.last_fb, { month: "short", day: "numeric" }) : "–", style: dim },
+    ], sort, draw);
+  };
+  sel.addEventListener("change", draw);
+  draw();
+  TPS.footer(stats.updated);
+})();
+</script>
+<script data-goatcounter="https://theplusside.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
