@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="../assets/style.css">
+<style>.matchnote{display:block;margin:8px 0 2px;font-size:.85rem;line-height:1.35;color:inherit;opacity:.85;text-decoration:none;border-left:3px solid var(--accent);padding:4px 8px;background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:4px}.matchnote:hover{opacity:1}</style>
 </head>
 <body>
 <main class="wrap">
@@ -57,6 +58,24 @@
     return;
   }
   const names = stats.team_names || {};
+  // Matchup notes (Dec 3): shown only, never used in the picks
+  const curSeason = stats.seasons.filter((x) => x !== "All").sort().pop();
+  const lgPos = stats.league[curSeason] || {};
+  const teamRow = {};
+  stats.teams.filter((t) => t.season === curSeason).forEach((t) => { teamRow[t.team] = t; });
+  const POSNAME = { PG: "point guards", SG: "shooting guards", SF: "small forwards", PF: "power forwards", C: "centers" };
+  const matchupNote = (g) => {
+    for (const p of g.picks) {
+      const opp = p.team === g.away ? g.home : g.away, t = teamRow[opp], pos = (p.pos || "").toUpperCase();
+      if (!t || !POSNAME[pos] || t.allowed < 8) continue;
+      const share = t["allow_" + pos], base = lgPos["pos_" + pos];
+      if (share == null || base == null || share - base < 0.08) continue;
+      const k = Math.round(share * t.allowed);
+      return el("a", { class: "matchnote", href: "teams.html", title: "From the Teams page: first baskets allowed by position. Shown for context; it doesn't change the picks." },
+        `🎯 ${opp} has given up ${k} of its ${t.allowed} first baskets to ${POSNAME[pos]} (league: ${pct(base)}). ${TPS.shortName(p.name)} plays ${pos}.`);
+    }
+    return null;
+  };
   document.getElementById("headline").textContent = `Picks for ${dateLabel(today.date)}`;
 
   // Track record pills
@@ -105,6 +124,7 @@
             el("li", {}, el("span", { class: "rank", text: j + 1 }),
               el("span", { class: "who" }, playerLink(p.id, p.name), el("small", { text: p.team + (p.q ? " · Questionable" : "") })),
               el("span", { class: "pct" }, pct(p.p, 1), el("small", { class: "fair", text: `fair ${TPS.fairOdds(p.p)}` })))))),
+        matchupNote(g),
         el("a", { class: "valuelink", href: "value.html", text: "Check these against your sportsbook's odds" }),
         el("details", { class: "more" }, el("summary", { text: "All starters" }),
           el("div", { class: "lineups" }, lineup(g.away, A), lineup(g.home, H))));
