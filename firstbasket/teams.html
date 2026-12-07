@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="../assets/style.css">
+<style>.rk{opacity:.55;font-size:.75em}tr.league td{font-style:italic;opacity:.75}</style>
 </head>
 <body>
 <main class="wrap">
@@ -38,6 +39,16 @@
       <p class="note">When the opponent scores first, which position scored it. Shaded cells are above the league rate for that position.</p>
     </div>
     <div class="scroll tall"><table class="data" id="t2"></table></div>
+  </section>
+  <section class="card section" id="byposition">
+    <div class="section-head" style="margin:0">
+      <div>
+        <h2>Points, threes and rebounds allowed, by position</h2>
+        <p class="note">This season, per game: what each defense gives up to opposing guards, forwards and centers (starters and bench, by their usual position). Shaded cells are above the league average; tap a column to sort. Rank 1 = gives up the most.</p>
+      </div>
+      <div class="controls"><label for="pstat">Stat</label><select id="pstat"><option value="pts">Points</option><option value="tpm">Threes made</option><option value="reb">Rebounds</option></select></div>
+    </div>
+    <div class="scroll tall"><table class="data" id="t3"></table></div>
   </section>
 </main>
 <script src="../assets/app.js" data-page="teams" data-root=".."></script>
@@ -84,6 +95,38 @@
   };
   seasonSel.addEventListener("change", draw);
   draw();
+  // Allowed by position (Dec 7)
+  try {
+    const pa = await load("pos_allowed");
+    const statSel = document.getElementById("pstat");
+    const s3 = { k: "pts_G", dir: -1 };
+    const GN = { G: "Guards", F: "Forwards", C: "Centers" };
+    const draw3 = () => {
+      const st = statSel.value;
+      if (!s3.k.startsWith(st + "_") && s3.k !== "team") s3.k = st + "_G";
+      const rows = Object.entries(pa.teams).map(([team, t]) => ({ team, ...t }));
+      const cell = (g) => {
+        const k = `${st}_${g}`;
+        return {
+          k, label: GN[g],
+          render: (r) => r[k] == null ? "–" : el("span", {}, r[k].toFixed(1), el("small", { class: "rk", text: ` #${r.rank[k]}` })),
+          style: (td, r) => {
+            const lift = r[k] == null ? 0 : Math.max(0, Math.min(1, (r[k] - pa.league[k]) / (pa.league[k] * 0.12)));
+            td.style.background = lift ? `color-mix(in srgb, var(--accent) ${Math.round(lift * 38)}%, transparent)` : "";
+          },
+        };
+      };
+      TPS.table(document.getElementById("t3"), rows, [
+        { k: "team", label: "Defense", left: true, text: true, render: (r) => el("span", { title: names[r.team] || "", text: r.team }) },
+        cell("G"), cell("F"), cell("C"),
+      ], s3, draw3);
+      const lg = pa.league;
+      document.querySelector("#t3 thead tr").after(el("tr", { class: "league" }, el("td", { class: "l", text: "League avg" }),
+        ...["G", "F", "C"].map((g) => el("td", { text: lg[`${st}_${g}`].toFixed(1) }))));
+    };
+    statSel.addEventListener("change", draw3);
+    draw3();
+  } catch (e) { document.getElementById("byposition").remove(); }
   TPS.footer(stats.updated);
 })();
 </script>

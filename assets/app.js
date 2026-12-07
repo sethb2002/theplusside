@@ -47,6 +47,7 @@ const TPS = (() => {
       ["jumpball", "Jump balls", `${root}/firstbasket/jumpball.html`],
       ["value", "Value", `${root}/firstbasket/value.html`],
       ["threes", "Threes", `${root}/firstbasket/threes.html`],
+      ["props", "Props record", `${root}/firstbasket/props.html`],
       ["about", "How it works", `${root}/firstbasket/about.html`],
     ];
     const bar = el("header", { class: "bar" },

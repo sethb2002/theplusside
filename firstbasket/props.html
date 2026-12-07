@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Props Record: Every Threes and Points Pick | The Plus Side</title>
+<meta name="description" content="Every threes and points pick we post, with its target and the result. Graded automatically from box scores.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Plus Side">
+<meta property="og:title" content="Our Props Record: Every Pick, Graded">
+<meta property="og:description" content="Every threes and points pick we post, with its target and the result.">
+<meta property="og:image" content="https://sethb2002.github.io/theplusside/firstbasket/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main class="wrap">
+  <section class="section-head">
+    <div>
+      <div class="eyebrow">Props record</div>
+      <h1>Every pick, graded</h1>
+      <p class="lede">Every threes and points pick we post on X, with the number it had to reach and what happened. Graded automatically from the box score the morning after. Players who didn't play don't count.</p>
+    </div>
+    <div class="controls"><label for="kind">Show</label><select id="kind"><option value="all">All picks</option><option value="points">Points</option><option value="threes">Threes</option><option value="deep">Under the radar / deep cuts</option></select></div>
+  </section>
+  <section class="tiles" id="tiles"></section>
+  <section class="card section">
+    <h2>Pick by pick</h2>
+    <div class="scroll tall"><table class="data" id="t"></table></div>
+  </section>
+</main>
+<script src="../assets/app.js" data-page="props" data-root=".."></script>
+<script>
+(async () => {
+  const { el, pct, load } = TPS;
+  TPS.header();
+  const [d, stats] = await Promise.all([load("props"), load("stats")]);
+  const sel = document.getElementById("kind");
+  const tile = (label, r, sub) => el("div", { class: "card tile" }, el("div", { class: "label", text: label }),
+    el("div", { class: "big", text: `${r.hit}–${r.miss}` }), el("div", { class: "sub", text: (r.hit + r.miss) ? `${pct(r.hit / (r.hit + r.miss))} hit${sub ? " · " + sub : ""}` : "–" }));
+  const S = d.summary;
+  document.getElementById("tiles").replaceChildren(
+    tile("All props", S.all), tile("Points targets", S.points), tile("Threes", S.threes), tile("Under the radar", S.deep), tile("Last 7 nights", S.last7));
+  const sort = { k: "date", dir: -1 };
+  const chip = (s) => el("span", { class: "chip " + (s === "hit" ? "hit" : s === "miss" ? "miss" : ""), text: { hit: "Hit", miss: "Miss", dnp: "Didn't play", pending: "Tonight" }[s] });
+  const draw = () => {
+    const k = sel.value;
+    const rows = d.picks.filter((r) => k === "all" || (k === "deep" ? r.deep : r.kind === k));
+    TPS.table(document.getElementById("t"), rows, [
+      { k: "date", label: "Date", left: true, text: true, render: (r) => TPS.dateLabel(r.date, { month: "short", day: "numeric" }) },
+      { k: "name", label: "Player", left: true, text: true, render: (r) => el("span", {}, r.name, r.deep ? el("small", { text: " 👀" , title: "Under the radar / deep cut" }) : null) },
+      { k: "team", label: "Game", text: true, render: (r) => r.team ? `${r.team} vs ${r.opp}` : "–" },
+      { k: "kind", label: "Pick", text: true, render: (r) => r.kind === "points" ? `${r.target}+ pts` : `${r.target}+ threes` },
+      { k: "actual", label: "Result", render: (r) => r.actual == null ? "–" : String(r.actual) },
+      { k: "status", label: "", text: true, render: (r) => chip(r.status) },
+    ], sort, draw);
+  };
+  sel.addEventListener("change", draw);
+  draw();
+  TPS.footer(stats.updated);
+})();
+</script>
+<script data-goatcounter="https://theplusside.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
